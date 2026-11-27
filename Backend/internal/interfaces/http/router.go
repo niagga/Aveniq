@@ -147,6 +147,8 @@ type Deps struct {
 	PublicLanding          *landingapp.PublicUseCase
 	GetLanding             *landingapp.GetUseCase
 	UpdateLanding          *landingapp.UpdateUseCase
+	GetPracticeFiscal      *tenantapp.GetFiscalUseCase
+	UpdatePracticeFiscal   *tenantapp.UpdateFiscalUseCase
 	AccessTokens           *authn.AccessTokens
 	RefreshCookie          RefreshCookieConfig
 	// Metrics is the registry the router records every request into. A nil one
@@ -209,6 +211,7 @@ func NewRouter(deps Deps) http.Handler {
 	registerSavedReportRoutes(api, deps)
 	registerPracticeStatusRoutes(api, deps)
 	registerLandingRoutes(api, deps)
+	registerPracticeFiscalRoutes(api, deps)
 
 	return router
 }
