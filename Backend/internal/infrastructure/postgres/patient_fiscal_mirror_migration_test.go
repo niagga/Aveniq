@@ -100,7 +100,9 @@ func TestPatientFiscalMirrorMigration(t *testing.T) {
 
 	ctx := context.Background()
 	tempOwnerDSN, tempAppDSN := newScratchDatabase(t, ctx, ownerDSN, appDSN)
-	migrate(t, tempOwnerDSN)
+	// Freeze the schema at 0028: what this proves is that migration and nothing after it. Running
+	// every migration available would make this test fail the next time a column is added anywhere.
+	migrateUpTo(t, tempOwnerDSN, mirrorUpTo)
 	seedTenants(t, ctx, tempOwnerDSN)
 
 	if got := gooseVersion(t, tempOwnerDSN); got != mirrorUpTo {
