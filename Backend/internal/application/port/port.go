@@ -60,6 +60,19 @@ type TenantRepository interface {
 	ByID(ctx context.Context, id tenant.ID) (tenant.Tenant, error)
 }
 
+// TenantFiscalRepository persists the issuer's fiscal identity.
+//
+// It is a port of its own on purpose: that block changes on its own schedule, no tenant lifecycle
+// transition looks at it, and every existing reader of TenantRepository keeps working untouched.
+// The same Postgres adapter satisfies both.
+type TenantFiscalRepository interface {
+	// FiscalByID reads the block, or tenant.NoFiscal when the practice does not invoice
+	// electronically. Empty is a state, not a missing row.
+	FiscalByID(ctx context.Context, id tenant.ID) (tenant.Fiscal, error)
+	// SaveFiscal writes the whole block, including the all-empty form that clears it.
+	SaveFiscal(ctx context.Context, id tenant.ID, fiscal tenant.Fiscal, now time.Time) error
+}
+
 // Clock abstracts time so use cases are deterministic under test.
 type Clock interface {
 	Now() time.Time

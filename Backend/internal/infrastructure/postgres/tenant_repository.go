@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -37,6 +38,8 @@ var _ interface {
 	Create(ctx context.Context, subject tenant.Tenant) error
 	BySlug(ctx context.Context, slug string) (tenant.Tenant, error)
 	ByID(ctx context.Context, id tenant.ID) (tenant.Tenant, error)
+	FiscalByID(ctx context.Context, id tenant.ID) (tenant.Fiscal, error)
+	SaveFiscal(ctx context.Context, id tenant.ID, fiscal tenant.Fiscal, now time.Time) error
 } = (*TenantRepository)(nil)
 
 // Create inserts a new tenant, translating a slug collision into the domain error
@@ -93,6 +96,76 @@ func (r *TenantRepository) ByID(ctx context.Context, id tenant.ID) (tenant.Tenan
 		return tenant.Tenant{}, translateError(err)
 	}
 	return toDomain(row)
+}
+
+// FiscalByID returns the issuer's fiscal identity, or tenant.NoFiscal when the practice has not
+// configured it. The two are different states, not a missing row: a practice that does not invoice
+// electronically is a legal practice.
+func (r *TenantRepository) FiscalByID(ctx context.Context, id tenant.ID) (tenant.Fiscal, error) {
+	parsed, err := toPGUUID(id)
+	if err != nil {
+		return tenant.Fiscal{}, err
+	}
+
+	row, err := r.queries.GetTenantFiscal(ctx, parsed)
+	if err != nil {
+		return tenant.Fiscal{}, translateError(err)
+	}
+	return toFiscalDomain(row)
+}
+
+// SaveFiscal writes the fiscal block in one statement. The all-empty form is written as four NULLs,
+// which is the only shape the completeness constraint accepts for a practice that does not invoice
+// electronically.
+func (r *TenantRepository) SaveFiscal(ctx context.Context, id tenant.ID, fiscal tenant.Fiscal, now time.Time) error {
+	parsed, err := toPGUUID(id)
+	if err != nil {
+		return err
+	}
+
+	params := sqlcgen.UpdateTenantFiscalParams{ID: parsed, UpdatedAt: now.UTC()}
+	if !fiscal.Empty() {
+		cuit := fiscal.CUIT
+		point := int32(fiscal.PuntoVenta)
+		condition := fiscal.Condition
+
+		params.Cuit = &cuit
+		params.PuntoVenta = &point
+		params.FiscalCondition = &condition
+		params.InicioActividades = pgtype.Date{Time: fiscal.InicioActividades, Valid: true}
+	}
+
+	if affected, err := r.queries.UpdateTenantFiscal(ctx, params); err != nil {
+		return translateError(err)
+	} else if affected == 0 {
+		// An UPDATE that matched no row is not a success: the identity came from a token and the
+		// practice it names is gone. Reporting it as saved would hide exactly that.
+		return tenant.ErrNotFound
+	}
+	return nil
+}
+
+// toFiscalDomain rebuilds the fiscal block through its validating constructor. A half-written block
+// cannot exist in storage — 0029 refuses it — so reaching that branch means the schema and the
+// adapter disagree, which is worth a loud failure instead of a guess.
+func toFiscalDomain(row sqlcgen.GetTenantFiscalRow) (tenant.Fiscal, error) {
+	if row.Cuit == nil && row.PuntoVenta == nil && row.FiscalCondition == nil && !row.InicioActividades.Valid {
+		return tenant.NoFiscal(), nil
+	}
+	if row.Cuit == nil || row.PuntoVenta == nil || row.FiscalCondition == nil || !row.InicioActividades.Valid {
+		return tenant.Fiscal{}, errors.New("postgres: stored fiscal block is incomplete")
+	}
+
+	fiscal, err := tenant.ReconstituteFiscal(
+		*row.Cuit,
+		int(*row.PuntoVenta),
+		*row.FiscalCondition,
+		row.InicioActividades.Time,
+	)
+	if err != nil {
+		return tenant.Fiscal{}, fmt.Errorf("postgres: stored fiscal block is invalid: %w", err)
+	}
+	return fiscal, nil
 }
 
 // toDomain rebuilds the aggregate through its validating constructor.
