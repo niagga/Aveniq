@@ -80,20 +80,20 @@ el tipo de comprobante se modela como configuración por consultorio con `C` ini
 
 ## Tasks
 
-Skeleton, ninguna empezada. El orden respeta las dependencias: sin datos del emisor no hay
-certificado, y sin certificado no hay cliente.
+T1 está hecho; el resto sigue pendiente. El orden respeta las dependencias: sin datos del emisor no
+hay certificado, y sin certificado no hay cliente.
 
-| ID | Spec | Tarea | Depende de |
-| --- | --- | --- | --- |
-| T1 | S3 | Datos fiscales del emisor: migración sobre `tenants`, dominio, HTTP y pantalla de configuración del consultorio | — |
-| T2 | S4 | Certificado y clave por consultorio: almacenamiento cifrado, rotación y prohibición explícita de servirlo | T1 |
-| T3 | S4 | Cliente ARCA contra homologación: WSAA y el servicio de facturación, con el protocolo verificado contra la documentación oficial | T2 |
-| T4 | S1, S5 | Dominio: tipo de comprobante (configuración por consultorio, `C` inicial), punto de venta, CAE y vencimiento; el comprobante distingue interno de fiscal | T3 |
-| T5 | S1, S2, S7 | Emisión: interruptor por consultorio entre interno y electrónico, y negativa explícita a emitir electrónico en moneda distinta de ARS; los internos existentes no se tocan | T4 |
-| T6 | S5 | Registro de intentos: pedido, respuesta y resultado, en la misma transacción que el comprobante | T4 |
-| T7 | S6 | Contingencia: estado que distingue autorizado de emitido en contingencia, y regularización con reintento contra el punto de venta | T5 |
-| T8 | S1 | Notas de crédito para las anulaciones, si se decide incluirlas | T5 |
-| T9 | S5 | e2e contra homologación, con credenciales fuera del repositorio | T5 |
+| ID | Spec | Tarea | Depende de | Estado |
+| --- | --- | --- | --- | --- |
+| T1 | S3 | Datos fiscales del emisor: migración sobre `tenants`, dominio, HTTP y pantalla de configuración del consultorio | — | hecho: `ec4ca45` (migración `0029`), `c8dae6e` (dominio y almacenamiento), `34e17f1` (HTTP), `01f843b` (pantalla y e2e) |
+| T2 | S4 | Certificado y clave por consultorio: almacenamiento cifrado, rotación y prohibición explícita de servirlo | T1 | pendiente |
+| T3 | S4 | Cliente ARCA contra homologación: WSAA y el servicio de facturación, con el protocolo verificado contra la documentación oficial | T2 | pendiente |
+| T4 | S1, S5 | Dominio: tipo de comprobante (configuración por consultorio, `C` inicial), punto de venta, CAE y vencimiento; el comprobante distingue interno de fiscal | T3 | pendiente |
+| T5 | S1, S2, S7 | Emisión: interruptor por consultorio entre interno y electrónico, y negativa explícita a emitir electrónico en moneda distinta de ARS; los internos existentes no se tocan | T4 | pendiente |
+| T6 | S5 | Registro de intentos: pedido, respuesta y resultado, en la misma transacción que el comprobante | T4 | pendiente |
+| T7 | S6 | Contingencia: estado que distingue autorizado de emitido en contingencia, y regularización con reintento contra el punto de venta | T5 | pendiente |
+| T8 | S1 | Notas de crédito para las anulaciones, si se decide incluirlas | T5 | pendiente |
+| T9 | S5 | e2e contra homologación, con credenciales fuera del repositorio | T5 | pendiente |
 
 ## Log
 
@@ -111,3 +111,26 @@ certificado, y sin certificado no hay cliente.
   inicial `C`, sin construir A/B); moneda `Restringir la emisión electrónica a ARS` (S7);
   contingencia `Emitir en contingencia` (S6, con regularización posterior). Antes de esto el
   dueño eligió el orden de la sesión: `Ordenar las ramas antes que nada`.
+- **L5 — T1: el emisor existe (`ec4ca45`, `c8dae6e`, `34e17f1`, `01f843b`).** La migración `0029`
+  agrega a `tenants` las cuatro columnas fiscales (`cuit`, `punto_venta`, `fiscal_condition`,
+  `inicio_actividades`) con las restricciones que el organismo ya impone: CUIT de once dígitos con
+  dígito verificador, punto de venta en rango, condición contra el catálogo y **todo o nada** — un
+  consultorio no puede quedar con dos datos de cuatro, porque un emisor a medias no emite y sí
+  confunde. Sin valores el consultorio queda como estaba: sólo comprobantes internos. El dominio
+  (`tenant.Fiscal`) normaliza y decide qué es una identidad completa; el almacenamiento guarda el
+  bloque con su rastro de auditoría; el HTTP expone `GET`/`PUT /api/v1/practice/fiscal` con
+  `tenant:settings` y el guard de trial (`403 trial_expired`), y un consultorio no ve los datos del
+  otro. En la pantalla, la sección de datos fiscales vive en la misma pantalla que la landing: las
+  dos son configuración del consultorio y piden el mismo permiso, así que separarlas sólo agregaba
+  un viaje. Un bloque vacío es un **estado**, no un error: el formulario se muestra vacío en vez de
+  esconderse detrás de una falla, y borrar los datos pide confirmación explícita para que un
+  formulario en blanco no saque al consultorio de la emisión electrónica por accidente. Al guardar,
+  los campos toman la respuesta del servidor y no el borrador enviado: antes de eso, borrar el
+  bloque decía que el consultorio volvía a comprobantes internos mientras el CUIT viejo seguía en
+  pantalla. `b71b615` arregla de paso el test de la migración `0028`, que corría todas las
+  migraciones disponibles y se ponía rojo la próxima vez que alguien agregara una columna en
+  cualquier tabla. Verificado: `go build`, `go vet`, las suites de dominio, postgres y http, y la
+  especificación nueva de Playwright junto con la del editor de landing —que comparte pantalla—
+  contra una API compilada de este árbol sobre una base migrada y sembrada; la suite completa de e2e
+  corre en CI con el PR. Sigue pendiente **T2** (certificado y clave por consultorio) y las mismas
+  cuatro decisiones de L4, que no bloquean: el modelo ya las admite.
