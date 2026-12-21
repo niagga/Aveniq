@@ -1,0 +1,27 @@
+{
+  "title": "Color principal — tres opciones de verde agua / esmeralda",
+  "brief": "Cambiar --color-brand y --color-brand-ink de la app hacia la familia verde agua / esmeralda. Cada tablero propone un par de valores (tema claro y tema oscuro), muestra los contrastes calculados y una misma pantalla de Facturación en ambos temas con botón primario, foco, fila seleccionada, link y badge. El resto de los tokens queda igual que en design/system.md.",
+  "artboards": [
+    {
+      "file": "01-verde-agua.html",
+      "title": "A — Verde agua (teal)",
+      "tradeoff": "El más azulado de los tres: se lee agua/salud y queda bien separado de --color-success (#1f7a4d), así que acción primaria y estado activo no se confunden. En claro es el más oscuro de los tres; en oscuro vira a turquesa luminoso.",
+      "width": 1440,
+      "height": 1120
+    },
+    {
+      "file": "02-esmeralda.html",
+      "title": "B — Esmeralda",
+      "tradeoff": "Verde más cálido y saturado, el más reconocible como marca de salud. En claro queda cerca de --color-success (#1f7a4d): botón primario y badge Activo son dos verdes en la misma pantalla y la diferencia depende de la forma y la saturación.",
+      "width": 1440,
+      "height": 1120
+    },
+    {
+      "file": "03-aguamarina.html",
+      "title": "C — Aguamarina (teal azulado)",
+      "tradeoff": "El más frío y tecnológico: conserva algo del azul actual (#2f5d8a), así que la transición es la más suave. Se lee más producto que consultorio y el foco azulado se parece un poco al borde anterior.",
+      "width": 1440,
+      "height": 1120
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-verde-agua.html",
+  "handoffs": {
+    "01-verde-agua.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-21T21:54:44.930Z",
+      "startedAt": "2026-12-21T21:54:52.569Z",
+      "implementedAt": "2026-12-21T21:56:29.700Z",
+      "note": "Aplicado en globals.css (claro #0f766e / oscuro #5eead4), design/system.md y design/system.html; redeplegado en https://aveniq.duckdns.org (CSS verificado con --color-brand:#0f766e)"
+    }
+  }
+}
