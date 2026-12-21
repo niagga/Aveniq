@@ -233,7 +233,8 @@ func (fakeCatalog) TenantCountry(_ context.Context, tenantID string) (string, er
 
 // fakeTenantRepository answers only for the practices the tests create.
 type fakeTenantRepository struct {
-	byID map[tenant.ID]tenant.Tenant
+	byID   map[tenant.ID]tenant.Tenant
+	fiscal map[tenant.ID]tenant.Fiscal
 }
 
 // Create enforces the slug uniqueness the table enforces, so a signup that reuses a
@@ -263,6 +264,27 @@ func (r *fakeTenantRepository) ByID(_ context.Context, id tenant.ID) (tenant.Ten
 		return tenant.Tenant{}, tenant.ErrNotFound
 	}
 	return subject, nil
+}
+
+// FiscalByID and SaveFiscal keep the issuer's fiscal block in the same fake as the practice, which
+// is what the real adapter does: one table, two ports. Empty is a state, so a practice with no
+// saved block reads as tenant.NoFiscal instead of failing.
+func (r *fakeTenantRepository) FiscalByID(_ context.Context, id tenant.ID) (tenant.Fiscal, error) {
+	if _, found := r.byID[id]; !found {
+		return tenant.Fiscal{}, tenant.ErrNotFound
+	}
+	return r.fiscal[id], nil
+}
+
+func (r *fakeTenantRepository) SaveFiscal(_ context.Context, id tenant.ID, fiscal tenant.Fiscal, _ time.Time) error {
+	if _, found := r.byID[id]; !found {
+		return tenant.ErrNotFound
+	}
+	if r.fiscal == nil {
+		r.fiscal = map[tenant.ID]tenant.Fiscal{}
+	}
+	r.fiscal[id] = fiscal
+	return nil
 }
 
 type fixedClock struct{ now time.Time }
@@ -410,6 +432,8 @@ func newHarness(t *testing.T) *harness {
 		PublicLanding:          landingapp.NewPublicUseCase(tenants, domains, landings, scope, testBaseDomain),
 		GetLanding:             landingapp.NewGetUseCase(tenants, landings, scope),
 		UpdateLanding:          landingapp.NewUpdateUseCase(tenants, landings, scope, audit, clock),
+		GetPracticeFiscal:      tenantapp.NewGetFiscalUseCase(tenants),
+		UpdatePracticeFiscal:   tenantapp.NewUpdateFiscalUseCase(tenants, fakeCatalog{}, scope, audit, clock),
 	})
 
 	return &harness{router: router, tokens: tokens, repo: repo, insurers: insurers, tenants: tenants, users: users, audit: audit, invitations: invitations, limiter: limiter, vouchers: vouchers, tariffs: tariffs, settlements: settlements, landings: landings, domains: domains, logs: logBuffer}

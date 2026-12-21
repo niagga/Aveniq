@@ -884,6 +884,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/practice/fiscal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the fiscal identity of the practice
+         * @description Returns the CUIT, point of sale, VAT condition and start of activities the practice invoices with. A practice that does not invoice electronically answers the empty block with configured=false.
+         */
+        get: operations["get-practice-fiscal"];
+        /**
+         * Save the fiscal identity of the practice
+         * @description Replaces the fiscal identity the practice invoices with. The four values are saved together or cleared together; sending all of them empty takes the practice back to internal vouchers only. The save is recorded in the audit trail and refused with 403 trial_expired once the trial has ended.
+         */
+        put: operations["update-practice-fiscal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/practice/landing": {
         parameters: {
             query?: never;
@@ -1539,6 +1563,46 @@ export interface components {
              * @example https://example.com/errors/example
              */
             type: string;
+        };
+        FiscalBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FiscalBody.json
+             */
+            readonly $schema?: string;
+            /** @description Whether the practice has a complete fiscal identity and can invoice electronically. */
+            configured: boolean;
+            /** @description CUIT of the practice, eleven digits without separators. Empty when the practice does not invoice electronically. */
+            cuit: string;
+            /** @description Condition of the practice in front of the VAT, a catalog code such as monotributo. */
+            fiscalCondition: string;
+            /** @description Start of activities declared to the fiscal authority, as YYYY-MM-DD. Empty when not configured. */
+            inicioActividades: string;
+            /**
+             * Format: int64
+             * @description ARCA point of sale the electronic vouchers are issued against. Zero when not configured.
+             */
+            puntoVenta: number;
+        };
+        FiscalDraftBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FiscalDraftBody.json
+             */
+            readonly $schema?: string;
+            /** @description CUIT of the practice, eleven digits without separators. */
+            cuit?: string;
+            /** @description Condition in front of the VAT, a catalog code such as monotributo. */
+            fiscalCondition?: string;
+            /** @description Start of activities, as YYYY-MM-DD. It cannot be in the future. */
+            inicioActividades?: string;
+            /**
+             * Format: int64
+             * @description ARCA point of sale, between 1 and 99999.
+             */
+            puntoVenta?: number;
         };
         GrantBody: {
             /**
@@ -4652,6 +4716,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TreatingBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-practice-fiscal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "update-practice-fiscal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FiscalDraftBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalBody"];
                 };
             };
             /** @description Error */

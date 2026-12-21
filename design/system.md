@@ -13,7 +13,7 @@ Regla vigente del proyecto, citada en el propio CSS: los componentes referencian
 | `--color-border` | `#e3e6ea` | Bordes de panel, separadores de fila, bordes de control | `Frontend/src/app/globals.css:10` |
 | `--color-ink` | `#16181d` | Texto principal | `Frontend/src/app/globals.css:11` |
 | `--color-ink-muted` | `#5c6472` | Texto secundario, labels, metadatos, cabeceras de tabla | `Frontend/src/app/globals.css:12` |
-| `--color-brand` | `#2f5d8a` | Acción primaria, foco de input, fila seleccionada | `Frontend/src/app/globals.css:13` |
+| `--color-brand` | `#0f766e` | Acción primaria, foco de input, fila seleccionada | `Frontend/src/app/globals.css:13` |
 | `--color-brand-ink` | `#ffffff` | Texto sobre `--color-brand` | `Frontend/src/app/globals.css:14` |
 | `--color-success` | `#1f7a4d` | Estado activo, confirmaciones | `Frontend/src/app/globals.css:15` |
 | `--color-warning` | `#8a5a00` | Avisos y trial por vencer | `Frontend/src/app/globals.css:16` |
@@ -98,7 +98,7 @@ Ratios calculados desde los valores de arriba, para detectar riesgo antes de dis
 | `--color-ink` sobre `--color-surface` | 16.6:1 | Pasa |
 | `--color-ink-muted` sobre `--color-surface` | 6.2:1 | Pasa |
 | `--color-ink-muted` sobre `--color-surface-muted` | 5.4:1 | Pasa |
-| `--color-brand-ink` sobre `--color-brand` | 6.7:1 | Pasa |
+| `--color-brand-ink` sobre `--color-brand` | 5.5:1 | Pasa |
 | `--color-success` sobre `--color-surface` | 5.3:1 | Pasa |
 | `--color-warning` sobre `--color-surface` | 5.9:1 | Pasa |
 | `--color-danger` sobre `--color-surface` | 7.4:1 | Pasa |

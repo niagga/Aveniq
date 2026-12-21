@@ -11,7 +11,7 @@
   --color-border-strong: #8a929e;
   --color-ink: #16181d;
   --color-ink-muted: #5c6472;
-  --color-brand: #2f5d8a;
+  --color-brand: #0f766e;
   --color-brand-ink: #ffffff;
   --color-success: #1f7a4d;
   --color-warning: #8a5a00;
@@ -27,7 +27,7 @@
   under design/shell-comparacion/. The light palette is unchanged.
 
   Contrast, computed against --color-surface #14171c: ink 16:1, ink-muted 8.0:1,
-  brand 6.8:1, success 8.2:1, warning 8.3:1, danger 6.4:1. --color-border-strong
+  brand 12.1:1, success 8.2:1, warning 8.3:1, danger 6.4:1. --color-border-strong
   holds 3.8:1, so control boundaries keep meeting the 3:1 target.
 
   Unlayered on purpose: Tailwind emits @theme inside @layer theme, and an
@@ -42,7 +42,7 @@
   --color-border-strong: #6b7480;
   --color-ink: #eef1f5;
   --color-ink-muted: #a4adba;
-  --color-brand: #6aa3d8;
+  --color-brand: #5eead4;
   --color-brand-ink: #0f1115;
   --color-success: #4cc38a;
   --color-warning: #e0a44a;

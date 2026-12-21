@@ -293,6 +293,14 @@ type Tenant struct {
 	Timezone string
 	// End of the trial period. Set at registration to 14 days after creation.
 	TrialEndsAt time.Time
+	// CUIT of the issuer, eleven digits without separators. NULL until the practice invoices electronically.
+	Cuit *string
+	// ARCA point of sale the electronic vouchers are issued against.
+	PuntoVenta *int32
+	// Condition in front of the VAT, from the catalog of the practice country.
+	FiscalCondition *string
+	// Start of activities declared to the fiscal authority.
+	InicioActividades pgtype.Date
 }
 
 // Host to practice map for custom domains. Not tenant-scoped on purpose: the host identifies the practice.

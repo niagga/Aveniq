@@ -15,7 +15,7 @@ import (
 const createTenant = `-- name: CreateTenant :one
 INSERT INTO tenants (id, slug, name, status, trial_ends_at, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $6)
-RETURNING id, slug, name, status, created_at, updated_at, country, timezone, trial_ends_at
+RETURNING id, slug, name, status, created_at, updated_at, country, timezone, trial_ends_at, cuit, punto_venta, fiscal_condition, inicio_actividades
 `
 
 type CreateTenantParams struct {
@@ -47,12 +47,16 @@ func (q *Queries) CreateTenant(ctx context.Context, arg CreateTenantParams) (Ten
 		&i.Country,
 		&i.Timezone,
 		&i.TrialEndsAt,
+		&i.Cuit,
+		&i.PuntoVenta,
+		&i.FiscalCondition,
+		&i.InicioActividades,
 	)
 	return i, err
 }
 
 const getTenantByID = `-- name: GetTenantByID :one
-SELECT id, slug, name, status, created_at, updated_at, country, timezone, trial_ends_at
+SELECT id, slug, name, status, created_at, updated_at, country, timezone, trial_ends_at, cuit, punto_venta, fiscal_condition, inicio_actividades
 FROM tenants
 WHERE id = $1
 `
@@ -71,12 +75,16 @@ func (q *Queries) GetTenantByID(ctx context.Context, id pgtype.UUID) (Tenant, er
 		&i.Country,
 		&i.Timezone,
 		&i.TrialEndsAt,
+		&i.Cuit,
+		&i.PuntoVenta,
+		&i.FiscalCondition,
+		&i.InicioActividades,
 	)
 	return i, err
 }
 
 const getTenantBySlug = `-- name: GetTenantBySlug :one
-SELECT id, slug, name, status, created_at, updated_at, country, timezone, trial_ends_at
+SELECT id, slug, name, status, created_at, updated_at, country, timezone, trial_ends_at, cuit, punto_venta, fiscal_condition, inicio_actividades
 FROM tenants
 WHERE slug = $1
 `
@@ -94,6 +102,73 @@ func (q *Queries) GetTenantBySlug(ctx context.Context, slug string) (Tenant, err
 		&i.Country,
 		&i.Timezone,
 		&i.TrialEndsAt,
+		&i.Cuit,
+		&i.PuntoVenta,
+		&i.FiscalCondition,
+		&i.InicioActividades,
 	)
 	return i, err
+}
+
+const getTenantFiscal = `-- name: GetTenantFiscal :one
+SELECT cuit, punto_venta, fiscal_condition, inicio_actividades
+FROM tenants
+WHERE id = $1
+`
+
+type GetTenantFiscalRow struct {
+	Cuit              *string
+	PuntoVenta        *int32
+	FiscalCondition   *string
+	InicioActividades pgtype.Date
+}
+
+// The issuer's fiscal identity, read on its own: it changes on its own schedule and nothing in the
+// tenant lifecycle depends on it.
+func (q *Queries) GetTenantFiscal(ctx context.Context, id pgtype.UUID) (GetTenantFiscalRow, error) {
+	row := q.db.QueryRow(ctx, getTenantFiscal, id)
+	var i GetTenantFiscalRow
+	err := row.Scan(
+		&i.Cuit,
+		&i.PuntoVenta,
+		&i.FiscalCondition,
+		&i.InicioActividades,
+	)
+	return i, err
+}
+
+const updateTenantFiscal = `-- name: UpdateTenantFiscal :execrows
+UPDATE tenants
+SET cuit = $2,
+    punto_venta = $3,
+    fiscal_condition = $4,
+    inicio_actividades = $5,
+    updated_at = $6
+WHERE id = $1
+`
+
+type UpdateTenantFiscalParams struct {
+	ID                pgtype.UUID
+	Cuit              *string
+	PuntoVenta        *int32
+	FiscalCondition   *string
+	InicioActividades pgtype.Date
+	UpdatedAt         time.Time
+}
+
+// Writes the four columns as one block, including the all-NULL form that means "does not invoice
+// electronically". The check constraint refuses a half-written block before it reaches a reader.
+func (q *Queries) UpdateTenantFiscal(ctx context.Context, arg UpdateTenantFiscalParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateTenantFiscal,
+		arg.ID,
+		arg.Cuit,
+		arg.PuntoVenta,
+		arg.FiscalCondition,
+		arg.InicioActividades,
+		arg.UpdatedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

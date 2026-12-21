@@ -218,6 +218,8 @@ func run() error {
 		PublicLanding:          landingapp.NewPublicUseCase(tenantRepository, tenantDomainRepository, landingRepository, transactor, cfg.BaseDomain),
 		GetLanding:             landingapp.NewGetUseCase(tenantRepository, landingRepository, transactor),
 		UpdateLanding:          landingapp.NewUpdateUseCase(tenantRepository, landingRepository, transactor, auditLog, clock.New()),
+		GetPracticeFiscal:      tenantapp.NewGetFiscalUseCase(tenantRepository),
+		UpdatePracticeFiscal:   tenantapp.NewUpdateFiscalUseCase(tenantRepository, patientCatalog, transactor, auditLog, clock.New()),
 		DeleteSavedReport:      reportapp.NewDeleteUseCase(savedReportRepository, transactor),
 		UpdateSeries:           scheduleapp.NewUpdateSeriesUseCase(scheduleRepository, tenantRepository, transactor, clock.New(), idgen.UUIDGenerator{}),
 		CancelSeries:           scheduleapp.NewCancelSeriesUseCase(scheduleRepository, transactor, clock.New()),
